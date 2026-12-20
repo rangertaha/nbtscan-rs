@@ -6,6 +6,9 @@ MDBOOK ?= mdbook
 NAME ?= nbtscan-rs
 ORIG ?= nbtscan
 ASSETS ?= target/dist
+# Target for `make compare`. Loopback addresses get the fake responder in a
+# throwaway network namespace; anything else is scanned for real.
+HOST ?= 127.0.0.1
 
 # Set TARGET (e.g. x86_64-unknown-linux-musl) to build and package a static
 # binary for that target instead of the host one.
@@ -39,7 +42,7 @@ install: ## Install the binary into ~/.cargo/bin
 test: ## Run the unit, integration and e2e tests
 	$(CARGO) test --locked
 
-e2e: ## Run only the end to end tests against the built binary
+e2e: ## Run only the end to end tests against a fake responder
 	@test -f tests/e2e.rs || { echo "no tests/e2e.rs yet"; exit 1; }
 	$(CARGO) test --locked --test e2e
 
@@ -70,10 +73,10 @@ deb: assets ## Build the .deb package (needs cargo-deb)
 rpm: assets ## Build the .rpm package (needs cargo-generate-rpm)
 	$(CARGO) generate-rpm $(TARGET_FLAG)
 
-compare: build ## Compare the output with nbtscan, if it's installed
+compare: build ## Compare the output with nbtscan (HOST=... for a real target)
 	@command -v $(ORIG) >/dev/null || { echo "$(ORIG) is not installed"; exit 1; }
 	@test -x scripts/compare.sh || { echo "no scripts/compare.sh yet"; exit 1; }
-	scripts/compare.sh $(BIN)
+	scripts/compare.sh $(BIN) $(HOST)
 
 docs: ## Build the docs site into target/book
 	@test -d docs || { echo "no docs/ yet"; exit 1; }
